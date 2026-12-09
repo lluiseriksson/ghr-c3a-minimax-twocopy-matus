@@ -1,0 +1,34 @@
+name: Exact Zero-Float & Lean 4.36.0 Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python3 -m pip install pytest
+      - run: python3 verify_zero_float.py
+      - run: pytest -v
+      - run: python3 verify_allk_exact_int128.py
+
+  verify-lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean 4.36.0 via elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Kernel-check GhrSumDiffExact.lean and AuditAxioms.lean
+        working-directory: lean
+        run: |
+          lean --version
+          lean -DwarningAsError=true -o GhrSumDiffExact.olean GhrSumDiffExact.lean
+          LEAN_PATH=. lean -DwarningAsError=true AuditAxioms.lean
